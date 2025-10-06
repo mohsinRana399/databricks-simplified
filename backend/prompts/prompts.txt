@@ -1,0 +1,3 @@
+Summarize the document in 3 bullet points
+Identify key exclusions in the policy
+List all sublimits and coverage amounts in YAML
