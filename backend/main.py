@@ -199,9 +199,9 @@ async def upload_and_analyze_pdf(
 
         # Hardcoded prompts
         # prompts = [
-            # "Summarize the document",
-            # "Extract key financial terms",
-            # "Identify risks mentioned"
+        #     "Summarize the document",
+        #     "Extract all policy numbers and their coverage details.",
+        #     "List all important dates (issue date, renewal date, expiry date)."
         # ]
         
         # Load prompts from file

@@ -22,15 +22,18 @@ interface AiAnalysisResponse {
   }[];
   merged_summary: string;
 }
-
+interface FileProcessStatus {
+  file: UploadedFile;
+  status: "pending" | "processing" | "done" | "error";
+  analysis?: AiAnalysisResponse | null;
+}
 function App() {
   const [loading, setLoading] = useState<boolean>(true);
   const [databricksConnected, setDatabricksConnected] =
     useState<boolean>(false);
-  const [processingFileStatus, setProcessingFileStatus] = useState<
-    string | null
-  >(null);
-  const [aiAnalysis, setAiAnalysis] = useState<AiAnalysisResponse | null>(null);
+
+  const [fileQueue, setFileQueue] = useState<FileProcessStatus[]>([]);
+  const [currentFileIndex, setCurrentFileIndex] = useState<number | null>(null);
   useEffect(() => {
     initializeApp();
   }, []);
@@ -56,37 +59,52 @@ function App() {
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
 
-    // Validate file type
-    if (!file.type.includes("pdf")) {
-      console.log("Please select a PDF file");
-      return;
-    }
+    const validFiles = files.filter(
+      (file) => file.type.includes("pdf") && file.size <= 50 * 1024 * 1024
+    );
 
-    if (file.size > 50 * 1024 * 1024) {
-      console.log("File size must be less than 50MB");
-      return;
-    }
-    await processFile(file);
+    const queue = validFiles.map((file) => ({
+      file,
+      status: "pending" as const,
+    }));
+
+    setFileQueue(queue);
+    processFilesSequentially(queue);
   };
-  const processFile = async (file: UploadedFile) => {
-    try {
-      setProcessingFileStatus("Uploading and analyzing File...");
+  const processFilesSequentially = async (queue: FileProcessStatus[]) => {
+    for (let i = 0; i < queue.length; i++) {
+      setCurrentFileIndex(i);
+      updateFileStatus(i, "processing");
 
-      const result = await uploadAndAnalyzePdf(file, true);
-      console.log({ result });
-      if (result?.success) {
-        setAiAnalysis(result?.analysis);
+      try {
+        const result = await uploadAndAnalyzePdf(queue[i].file, true);
+        if (result?.success) {
+          updateFileStatus(i, "done", result.analysis);
+        } else {
+          updateFileStatus(i, "error");
+        }
+      } catch (err) {
+        console.log({ err });
+
+        updateFileStatus(i, "error");
       }
-
-      setProcessingFileStatus(null);
-    } catch (error) {
-      console.error("Failed to initialize app:", error);
-      setDatabricksConnected(false);
-      setProcessingFileStatus(null);
     }
+
+    setCurrentFileIndex(null);
+  };
+  const updateFileStatus = (
+    index: number,
+    status: FileProcessStatus["status"],
+    analysis?: AiAnalysisResponse | null
+  ) => {
+    setFileQueue((prev) =>
+      prev.map((item, idx) =>
+        idx === index ? { ...item, status, analysis } : item
+      )
+    );
   };
   return (
     <div className="app-container">
@@ -107,42 +125,63 @@ function App() {
       )}
       <div className="upload-box">
         <span>
-          {processingFileStatus ? processingFileStatus : "Upload a PDF"}
+          {currentFileIndex !== null
+            ? `Processing file ${currentFileIndex + 1} of ${fileQueue.length}`
+            : "Upload one or more PDFs"}
         </span>
         <input
           type="file"
           accept=".pdf"
           onChange={handleFileChange}
-          disabled={
-            loading || !databricksConnected || Boolean(processingFileStatus)
-          }
+          multiple
+          disabled={loading || !databricksConnected}
         />
       </div>
-
-      {aiAnalysis && (
-        <div className="analysis-results">
-          <h3>AI Analysis Results</h3>
-
-          <div className="individual-responses">
-            {aiAnalysis.responses.map((res, idx) => (
-              <div key={idx} className="response-card">
-                <h4>Prompt {idx + 1}</h4>
-                <p>
-                  <strong>Prompt:</strong> {res.prompt}
-                </p>
-                <p>
-                  <strong>Answer:</strong>
-                </p>
-                <div className="answer-box">{res.answer}</div>
+      <div className="file-status-list">
+        {fileQueue.map((f, i) => (
+          <div key={i} className="file-status-item">
+            <span className="file-name">{f.file.name}</span>
+            <span
+              className={`status-badge ${
+                f.status === "done"
+                  ? "done"
+                  : f.status === "processing"
+                  ? "processing"
+                  : f.status === "error"
+                  ? "error"
+                  : "pending"
+              }`}
+            >
+              {f.status}
+            </span>
+          </div>
+        ))}
+      </div>
+      {fileQueue.map(
+        (f, i) =>
+          f.analysis && (
+            <div key={i} className="analysis-results">
+              <h3>Results for {f.file.name}</h3>
+              <div className="individual-responses">
+                {f.analysis.responses.map((res, idx) => (
+                  <div key={idx} className="response-card">
+                    <h4>Prompt {idx + 1}</h4>
+                    <p>
+                      <strong>Prompt:</strong> {res.prompt}
+                    </p>
+                    <p>
+                      <strong>Answer:</strong>
+                    </p>
+                    <div className="answer-box">{res.answer}</div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-
-          <div className="merged-response">
-            <h3>Merged Summary</h3>
-            <div className="answer-box">{aiAnalysis.merged_summary}</div>
-          </div>
-        </div>
+              <div className="merged-response">
+                <h4>Merged Summary</h4>
+                <div className="answer-box">{f.analysis.merged_summary}</div>
+              </div>
+            </div>
+          )
       )}
     </div>
   );
