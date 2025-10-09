@@ -1,0 +1,19 @@
+{
+  "prompts": [
+    {
+      "title": "Document Summary",
+      "description": "Summarize the overall contents of the document in 3 bullet points.",
+      "prompt": "Summarize the document in 3 bullet points"
+    },
+    {
+      "title": "Graph Analysis",
+      "description": "Explain what information the graph conveys.",
+      "prompt": "Explain what information the graph conveys."
+    },
+    {
+      "title": "Table Extraction",
+      "description": "List the data found in any tables.",
+      "prompt": "What's in the tables"
+    }
+  ]
+}

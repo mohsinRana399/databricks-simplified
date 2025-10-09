@@ -15,13 +15,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import uvicorn
 from dotenv import load_dotenv
-
 # Add parent directory to path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.databricks_api import DatabricksAPIIntegration
 from src.pdf_manager import PDFManager
 from src.databricks_ai_engine import DatabricksAIEngine
+from utils.prompt_loader import load_prompts
 
 # Load environment variables
 load_dotenv()
@@ -197,25 +197,21 @@ async def upload_and_analyze_pdf(
         # Construct path used for analysis
         pdf_path = f"/Workspace/Shared/pdf_uploads/{file.filename}"
 
-        # Hardcoded prompts
-        # prompts = [
-        #     "Summarize the document",
-        #     "Extract all policy numbers and their coverage details.",
-        #     "List all important dates (issue date, renewal date, expiry date)."
-        # ]
+      
+        # Load prompts from Text file
+        # prompts_file = os.getenv("PROMPTS_FILE_PATH", "prompts/prompts.txt")
+
+        # Load prompts from JSON file
+        # prompts_file = os.getenv("PROMPTS_FILE_PATH", "prompts/prompts.json")
         
-        # Load prompts from file
-        prompts_file = os.getenv("PROMPTS_FILE_PATH", "prompts/prompts.txt")
-        if not os.path.exists(prompts_file):
-            raise HTTPException(
-                status_code=500,
-                detail=f"Prompts file not found at {prompts_file}"
-            )
-
-        with open(prompts_file, "r", encoding="utf-8") as f:
-            prompts: List[str] = [line.strip() for line in f if line.strip()]
-
-        logger.info(f"Loaded {len(prompts)} prompts from {prompts_file}")
+        # Load prompts from YAML file
+        prompts_file = os.getenv("PROMPTS_FILE_PATH", "prompts/prompts.yaml")
+        try:
+            prompts = load_prompts(prompts_file)
+            logger.info(f"Loaded {len(prompts)} prompts from {prompts_file}")
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+       
 
         # Import AI client
         from backend.databricks_ai import DatabricksAI
@@ -227,16 +223,16 @@ async def upload_and_analyze_pdf(
         responses = []
         for prompt in prompts:
             try:
-                result = ai_client.analyze_pdf(pdf_path, prompt)
+                result = ai_client.analyze_pdf(pdf_path,  prompt["prompt"])
                 responses.append({
-                    "prompt": prompt,
+                    "prompt": prompt["prompt"],
                     "answer": result.get("answer", ""),
                     "success": result.get("success", False),
                     "error": result.get("error")
                 })
             except Exception as e:
                 responses.append({
-                    "prompt": prompt,
+                    "prompt": prompt["prompt"],
                     "answer": "",
                     "success": False,
                     "error": str(e)
