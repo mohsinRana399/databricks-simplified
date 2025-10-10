@@ -40,9 +40,8 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
     <Card
       sx={{
         width: "100%",
-        maxWidth: 600,
-        background:
-          "linear-gradient(145deg, rgba(30,30,30,0.95) 0%, rgba(45,45,45,0.95) 100%)",
+        maxWidth: 300,
+        background: "#161b22",
         boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
         borderRadius: 4,
         backdropFilter: "blur(6px)",

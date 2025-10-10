@@ -76,12 +76,11 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
           onChange={handleChange}
           sx={{
             borderRight: "1px solid #30363d",
-            minWidth: 180,
+            minWidth: 240,
             background: "#161b22",
             color: "#e6edf3",
             "& .Mui-selected": {
               color: "#58a6ff !important",
-              border: "1px solid #58a6ff",
             },
             "& .MuiTab-root": {
               textTransform: "none",
@@ -128,14 +127,26 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
               <Tab
                 key={idx}
                 label={
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      textAlign: "left",
+                      flex: 1,
+                      width: "100%",
+                    }}
+                  >
                     <Typography
                       variant="body2"
                       sx={{
                         textOverflow: "ellipsis",
                         overflow: "hidden",
                         whiteSpace: "nowrap",
-                        maxWidth: 120,
+                        maxWidth: 150,
+                        display: "flex",
+                        flex: 1,
+                        textAlign: "left",
                       }}
                     >
                       {f.file.name}
@@ -148,6 +159,7 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
                   transition: "all 0.3s ease",
                   "&:hover": { color: "#90bef3ff" },
                   "&:focus": { outline: "none" },
+                  px: 2,
                 }}
               />
             );
@@ -169,20 +181,20 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
               aria-labelledby={`vertical-tab-${idx}`}
               style={{
                 flex: 1,
-                padding: "16px",
+                padding: "0px 16px",
                 color: "#e6edf3",
                 borderRadius: "8px",
                 background: "#1b1f23",
               }}
             >
               {value === idx && (
-                <Box>
+                <Box sx={{ p: 0 }}>
                   {/* Success Indicator */}
                   {f?.status !== "pending" && f?.status !== "processing" && (
                     <Box
                       sx={{
                         position: "absolute",
-                        top: 10,
+                        top: -25,
                         right: 20,
                         display: "flex",
                         alignItems: "center",
@@ -211,13 +223,12 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
                   <Box
                     sx={{
                       display: "grid",
-                      gridTemplateColumns: "1fr 1fr 1fr",
+                      gridTemplateColumns: "1fr 3fr 1fr",
                       gap: 2,
                       backgroundColor: "#0d1117",
                       borderRadius: 2,
                       p: 2,
                       border: "1px solid #30363d",
-                      mt: 3,
                     }}
                   >
                     {/* Header Row */}
