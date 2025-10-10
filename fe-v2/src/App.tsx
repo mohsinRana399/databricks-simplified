@@ -5,7 +5,17 @@ import {
   uploadAndAnalyzePdf,
 } from "./services/databricksService";
 import AnalysisTabs from "./components/AnalysisTabs";
-
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  Typography,
+  Divider,
+  Box,
+} from "@mui/material";
+import Grid from "@mui/material/Grid";
+import ConnectionStatus from "./components/ConnectionStatus";
+import FileUploadBox from "./components/FileUploadBox";
 interface UploadedFile {
   lastModified?: number;
   lastModifiedDate?: Date;
@@ -20,6 +30,7 @@ interface AiAnalysisResponse {
     answer: string;
     success: boolean;
     error: string | null;
+    explanation?: string;
   }[];
   merged_summary: string;
 }
@@ -30,6 +41,7 @@ interface FileProcessStatus {
 }
 function App() {
   const [loading, setLoading] = useState<boolean>(true);
+  const [processingFile, setProcessingFile] = useState<boolean>(false);
   const [databricksConnected, setDatabricksConnected] =
     useState<boolean>(false);
 
@@ -38,63 +50,7 @@ function App() {
   useEffect(() => {
     initializeApp();
   }, []);
-  useEffect(() => {
-    if (!loading && databricksConnected) {
-      const mockAnalysis = {
-        responses: [
-          {
-            prompt: "What is the total revenue mentioned in the PDF?",
-            answer: "$1.2 million",
-            explanation:
-              "The model extracted the value from the section labeled 'Financial Summary'.",
-            success: true,
-            error: null,
-          },
-          {
-            prompt: "Who is the policyholder in this document?",
-            answer: "John Doe",
-            explanation:
-              "The name was detected near the 'Policyholder Information' heading.",
-            success: true,
-            error: null,
-          },
-          {
-            prompt: "When does the policy expire?",
-            answer: "31 December 2025",
-            explanation:
-              "Extracted from the 'Policy Duration' table at the end of the document.",
-            success: true,
-            error: null,
-          },
-        ],
-        merged_summary:
-          "The document outlines a policy held by John Doe with a total revenue of $1.2 million. The policy remains active until December 2025.",
-      };
 
-      const mockFileQueue = [
-        {
-          file: {
-            name: "Sample-Insurance-Policy.pdf",
-            size: 23456,
-            type: "application/pdf",
-          },
-          status: "done" as const,
-          analysis: mockAnalysis,
-        },
-        {
-          file: {
-            name: "Financial-Report-Q1.pdf",
-            size: 54321,
-            type: "application/pdf",
-          },
-          status: "done" as const,
-          analysis: mockAnalysis,
-        },
-      ];
-
-      setFileQueue(mockFileQueue);
-    }
-  }, [loading, databricksConnected]);
   const initializeApp = async () => {
     try {
       setLoading(true);
@@ -133,6 +89,7 @@ function App() {
     processFilesSequentially(queue);
   };
   const processFilesSequentially = async (queue: FileProcessStatus[]) => {
+    setProcessingFile(true);
     for (let i = 0; i < queue.length; i++) {
       setCurrentFileIndex(i);
       updateFileStatus(i, "processing");
@@ -146,10 +103,11 @@ function App() {
         }
       } catch (err) {
         console.log({ err });
-
         updateFileStatus(i, "error");
+        setProcessingFile(false);
       }
     }
+    setProcessingFile(false);
 
     setCurrentFileIndex(null);
   };
@@ -165,70 +123,88 @@ function App() {
     );
   };
   return (
-    <div className="app-container">
-      {loading ? (
-        <div className="status">Loading...</div>
-      ) : (
-        <div className="status">
-          <span
-            className={`led ${databricksConnected ? "led-green" : "led-red"}`}
-          ></span>
-          {databricksConnected ? "Connected" : "Disconnected"}
-          {!databricksConnected && (
-            <button className="retry-btn" onClick={initializeApp}>
-              Retry Connection
-            </button>
-          )}
-        </div>
-      )}
-      <div className="upload-box">
-        <span>
-          {currentFileIndex !== null
-            ? `Processing file ${currentFileIndex + 1} of ${fileQueue.length}`
-            : "Upload one or more PDFs"}
-        </span>
-        <input
-          type="file"
-          accept=".pdf"
-          onChange={handleFileChange}
-          multiple
-          disabled={loading || !databricksConnected}
-        />
-      </div>
-      <div className="file-status-list">
-        {fileQueue.map((f, i) => (
-          <div key={i} className="file-status-item">
-            <span className="file-name">{f.file.name}</span>
-            <span
-              className={`status-badge ${
-                f.status === "done"
-                  ? "done"
-                  : f.status === "processing"
-                  ? "processing"
-                  : f.status === "error"
-                  ? "error"
-                  : "pending"
-              }`}
-            >
-              {f.status}
-            </span>
-          </div>
-        ))}
-      </div>
-      {fileQueue.map(
-        (f, i) =>
-          f.analysis && (
-            <div key={i} className="analysis-results">
-              <h3>Results for {f.file.name}</h3>
-              <AnalysisTabs responses={f.analysis.responses} />
-              <div className="merged-response">
-                <h4>Merged Summary</h4>
-                <div className="answer-box">{f.analysis.merged_summary}</div>
-              </div>
-            </div>
-          )
-      )}
-    </div>
+    <Box
+      sx={{
+        backgroundColor: "#1b1f23",
+        minHeight: "100vh",
+        color: "white",
+        p: 4,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 3,
+        flex: 1,
+      }}
+    >
+      {/* Connection Status */}
+      <ConnectionStatus
+        loading={loading}
+        databricksConnected={databricksConnected}
+        initializeApp={initializeApp}
+      />
+
+      {/* Upload Box */}
+      <FileUploadBox
+        loading={loading}
+        processing={processingFile}
+        databricksConnected={databricksConnected}
+        handleFileChange={handleFileChange}
+        totalFiles={fileQueue.length}
+        currentFileIndex={currentFileIndex}
+      />
+
+      {/* File Results */}
+      <Grid
+        container
+        spacing={3}
+        justifyContent="center"
+        sx={{ width: "100%", mt: 3 }}
+      >
+        {fileQueue.map(
+          (f, i) =>
+            f.analysis && (
+              // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+              // @ts-expect-error
+              <Grid item xs={12} md={6} key={i}>
+                <Card
+                  sx={{
+                    backgroundColor: "#1f1f1f",
+                    borderRadius: 3,
+                    boxShadow: 4,
+                    height: "100%",
+                  }}
+                >
+                  <CardHeader
+                    title={`Results for ${f.file.name}`}
+                    sx={{
+                      color: "#90caf9",
+                      borderBottom: "1px solid #333",
+                    }}
+                  />
+                  <CardContent>
+                    <AnalysisTabs responses={f.analysis.responses} />
+                    <Divider sx={{ my: 2, borderColor: "#333" }} />
+                    <Typography variant="subtitle1" sx={{ mb: 1 }}>
+                      Merged Summary
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        backgroundColor: "#2a2a2a",
+                        borderRadius: 2,
+                        p: 2,
+                        fontFamily: "monospace",
+                      }}
+                    >
+                      {f.analysis.merged_summary}
+                    </Typography>
+                  </CardContent>
+                </Card>
+              </Grid>
+            )
+        )}
+      </Grid>
+    </Box>
   );
 }
 

@@ -23,9 +23,9 @@ function TabPanel(props: TabPanelProps) {
       style={{
         flex: 1,
         padding: "16px",
-        background: "#121212",
-        color: "#fff",
+        color: "#e6edf3",
         borderRadius: "8px",
+        background: "#1b1f23",
       }}
     >
       {value === index && <Box>{children}</Box>}
@@ -38,6 +38,9 @@ interface AnalysisTabsProps {
     prompt: string;
     answer: string;
     explanation?: string;
+    title?: string;
+    success?: boolean;
+    error?: string | null;
   }[];
 }
 
@@ -47,77 +50,158 @@ export default function AnalysisTabs({ responses }: AnalysisTabsProps) {
   const handleChange = (_event: React.SyntheticEvent, newValue: number) => {
     setValue(newValue);
   };
+  const totalCount = responses.length;
+  const successCount = responses.filter(
+    (r) => r.success && r.answer && r.answer !== "Not found in document"
+  ).length;
+  const successRate = Math.round((successCount / totalCount) * 100);
+  console.log({ responses });
 
+  // Determine light color
+  const getLightColor = () => {
+    if (successRate >= 90) return "#238636"; // green
+    if (successRate >= 70) return "#f1e05a"; // yellow
+    return "#da3633"; // red
+  };
   return (
     <Box
       sx={{
         flexGrow: 1,
-        bgcolor: "background.paper",
+        bgcolor: "#1b1f23",
         display: "flex",
         height: 400,
+        color: "#e6edf3",
+        position: "relative",
       }}
     >
+      <Box
+        sx={{
+          position: "absolute",
+          top: 10,
+          right: 20,
+          display: "flex",
+          alignItems: "center",
+          gap: 1,
+        }}
+      >
+        <Box
+          sx={{
+            width: 12,
+            height: 12,
+            borderRadius: "50%",
+            backgroundColor: getLightColor(),
+            boxShadow: `0 0 8px ${getLightColor()}`,
+          }}
+        />
+        <Typography variant="body2" sx={{ color: "#e6edf3", fontSize: 13 }}>
+          Successful Prompts: {successCount} / {totalCount} ({successRate}%)
+        </Typography>
+      </Box>
       <Tabs
         orientation="vertical"
         variant="scrollable"
         value={value}
         onChange={handleChange}
         sx={{
-          borderRight: 1,
-          borderColor: "divider",
+          borderRight: "1px solid #30363d",
           minWidth: 180,
-          background: "#1e1e1e",
-          color: "#fff",
+          background: "#161b22",
+          color: "#e6edf3",
+          "& .Mui-selected": {
+            color: "#58a6ff !important",
+          },
+          "& .MuiTab-root": {
+            textTransform: "none",
+            fontWeight: 500,
+          },
         }}
       >
         {responses.map((_res, idx) => (
           <Tab
             key={idx}
             label={`Prompt ${idx + 1}`}
-            sx={{ color: "inherit", textTransform: "none" }}
+            sx={{
+              color: "inherit",
+              "&:hover": { color: "#58a6ff" },
+            }}
           />
         ))}
       </Tabs>
-
       {responses.map((res, idx) => (
         <TabPanel key={idx} value={value} index={idx}>
-          <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+          <Typography variant="subtitle1" gutterBottom>
+            <strong>Prompt: </strong>
             {res.prompt}
           </Typography>
 
-          <Typography variant="body1" gutterBottom>
-            <strong>Answer:</strong>
-          </Typography>
-          <Typography
-            variant="body2"
+          <Box
             sx={{
-              whiteSpace: "pre-wrap",
-              background: "#2a2a2a",
-              padding: "8px",
-              borderRadius: "4px",
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr 1fr",
+              gap: 2,
+              backgroundColor: "#0d1117",
+              borderRadius: 2,
+              p: 2,
+              border: "1px solid #30363d",
             }}
           >
-            {res.answer}
-          </Typography>
+            <Box
+              sx={{
+                display: "contents",
+                fontWeight: 600,
+                borderBottom: "1px solid #30363d",
+                pb: 1,
+                mb: 1,
+                color: "#8b949e",
+              }}
+            >
+              <Typography>Title</Typography>
+              <Typography>Answer</Typography>
+              <Typography>Explanation</Typography>
+            </Box>
 
-          {res.explanation && (
-            <>
-              <Typography variant="body1" mt={2}>
-                <strong>Explanation:</strong>
-              </Typography>
+            {/* Table Row */}
+            <Box sx={{ display: "contents" }}>
               <Typography
-                variant="body2"
                 sx={{
                   whiteSpace: "pre-wrap",
-                  background: "#2a2a2a",
-                  padding: "8px",
-                  borderRadius: "4px",
+                  background: "#161b22",
+                  borderRadius: 1,
+                  p: 1,
+                  border: "1px solid #30363d",
+                  color: "#c9d1d9",
                 }}
               >
-                {res.explanation}
+                {res.title}
               </Typography>
-            </>
-          )}
+
+              <Typography
+                sx={{
+                  whiteSpace: "pre-wrap",
+                  background: "#161b22",
+                  borderRadius: 1,
+                  p: 1,
+                  border: "1px solid #30363d",
+                  color: "#c9d1d9",
+                }}
+              >
+                {res.answer}
+              </Typography>
+
+              <Typography
+                sx={{
+                  whiteSpace: "pre-wrap",
+                  background: "#161b22",
+                  borderRadius: 1,
+                  p: 1,
+                  border: "1px solid #30363d",
+                  color: "#c9d1d9",
+                }}
+              >
+                {res.explanation || "-"}
+              </Typography>
+            </Box>
+          </Box>
         </TabPanel>
       ))}
     </Box>
