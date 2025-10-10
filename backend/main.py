@@ -202,10 +202,10 @@ async def upload_and_analyze_pdf(
         # prompts_file = os.getenv("PROMPTS_FILE_PATH", "prompts/prompts.txt")
 
         # Load prompts from JSON file
-        # prompts_file = os.getenv("PROMPTS_FILE_PATH", "prompts/prompts.json")
-        
+        prompts_file = os.getenv("PROMPTS_FILE_PATH", "prompts/prompts.json")
+
         # Load prompts from YAML file
-        prompts_file = os.getenv("PROMPTS_FILE_PATH", "prompts/prompts.yaml")
+        # prompts_file = os.getenv("PROMPTS_FILE_PATH", "prompts/prompts.yaml")
         try:
             prompts = load_prompts(prompts_file)
             logger.info(f"Loaded {len(prompts)} prompts from {prompts_file}")
@@ -226,7 +226,9 @@ async def upload_and_analyze_pdf(
                 result = ai_client.analyze_pdf(pdf_path,  prompt["prompt"])
                 responses.append({
                     "prompt": prompt["prompt"],
+                    "title": prompt["title"],
                     "answer": result.get("answer", ""),
+                    "explanation": result.get("explanation", ""),
                     "success": result.get("success", False),
                     "error": result.get("error")
                 })

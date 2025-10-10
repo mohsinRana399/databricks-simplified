@@ -4,6 +4,7 @@ import {
   databricksSetup,
   uploadAndAnalyzePdf,
 } from "./services/databricksService";
+import AnalysisTabs from "./components/AnalysisTabs";
 
 interface UploadedFile {
   lastModified?: number;
@@ -37,6 +38,63 @@ function App() {
   useEffect(() => {
     initializeApp();
   }, []);
+  useEffect(() => {
+    if (!loading && databricksConnected) {
+      const mockAnalysis = {
+        responses: [
+          {
+            prompt: "What is the total revenue mentioned in the PDF?",
+            answer: "$1.2 million",
+            explanation:
+              "The model extracted the value from the section labeled 'Financial Summary'.",
+            success: true,
+            error: null,
+          },
+          {
+            prompt: "Who is the policyholder in this document?",
+            answer: "John Doe",
+            explanation:
+              "The name was detected near the 'Policyholder Information' heading.",
+            success: true,
+            error: null,
+          },
+          {
+            prompt: "When does the policy expire?",
+            answer: "31 December 2025",
+            explanation:
+              "Extracted from the 'Policy Duration' table at the end of the document.",
+            success: true,
+            error: null,
+          },
+        ],
+        merged_summary:
+          "The document outlines a policy held by John Doe with a total revenue of $1.2 million. The policy remains active until December 2025.",
+      };
+
+      const mockFileQueue = [
+        {
+          file: {
+            name: "Sample-Insurance-Policy.pdf",
+            size: 23456,
+            type: "application/pdf",
+          },
+          status: "done" as const,
+          analysis: mockAnalysis,
+        },
+        {
+          file: {
+            name: "Financial-Report-Q1.pdf",
+            size: 54321,
+            type: "application/pdf",
+          },
+          status: "done" as const,
+          analysis: mockAnalysis,
+        },
+      ];
+
+      setFileQueue(mockFileQueue);
+    }
+  }, [loading, databricksConnected]);
   const initializeApp = async () => {
     try {
       setLoading(true);
@@ -162,20 +220,7 @@ function App() {
           f.analysis && (
             <div key={i} className="analysis-results">
               <h3>Results for {f.file.name}</h3>
-              <div className="individual-responses">
-                {f.analysis.responses.map((res, idx) => (
-                  <div key={idx} className="response-card">
-                    <h4>Prompt {idx + 1}</h4>
-                    <p>
-                      <strong>Prompt:</strong> {res.prompt}
-                    </p>
-                    <p>
-                      <strong>Answer:</strong>
-                    </p>
-                    <div className="answer-box">{res.answer}</div>
-                  </div>
-                ))}
-              </div>
+              <AnalysisTabs responses={f.analysis.responses} />
               <div className="merged-response">
                 <h4>Merged Summary</h4>
                 <div className="answer-box">{f.analysis.merged_summary}</div>

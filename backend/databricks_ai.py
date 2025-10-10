@@ -213,9 +213,18 @@ Document Content:
 
 User Question: {safe_question}
 
-Please provide a detailed and helpful answer strictly based on the document content. 
-If the answer cannot be found, reply "Not found in document".'
-            ) as answer
+Return your output as valid JSON with the following fields:
+{{
+  "answer": "<the direct answer to the question>",
+  "explanation": "<a short explanation of how you derived that answer based on the document>"
+}}
+
+If the answer cannot be found, return:
+{{
+  "answer": "Not found in document",
+  "explanation": "The requested information was not present in the provided text."
+}}'
+) as answer
             """
 
             # Submit the SQL statement
@@ -235,7 +244,7 @@ If the answer cannot be found, reply "Not found in document".'
             if not statement_id:
                 return {"success": False, "error": "No statement_id returned from Databricks"}
 
-            # Poll for completion
+                        # Poll for completion
             status_url = f"{self.host}/api/2.0/sql/statements/{statement_id}"
             for _ in range(60):  # up to ~2 minutes
                 status_res = requests.get(status_url, headers=self.headers, timeout=30)
@@ -247,8 +256,28 @@ If the answer cannot be found, reply "Not found in document".'
                     # Extract result
                     data_array = status.get("result", {}).get("data_array", [])
                     if data_array and data_array[0]:
-                        answer = data_array[0][0]
-                        return {"success": True, "question": question, "answer": answer}
+                        raw_answer = data_array[0][0]
+                        import json
+
+                        explanation = ""
+                        answer_text = raw_answer
+
+                        # Try parsing JSON from the AI response
+                        try:
+                            parsed = json.loads(raw_answer)
+                            answer_text = parsed.get("answer", "")
+                            explanation = parsed.get("explanation", "")
+                        except Exception:
+                            # if not JSON, just return as plain text
+                            explanation = ""
+
+                        return {
+                            "success": True,
+                            "question": question,
+                            "answer": answer_text,
+                            "explanation": explanation,
+                        }
+
                     return {"success": False, "error": "No answer returned from AI"}
 
                 elif state in ("FAILED", "CANCELED"):
@@ -260,6 +289,7 @@ If the answer cannot be found, reply "Not found in document".'
                     return {"success": False, "error": f"AI query failed: {error_msg}"}
 
                 time.sleep(2)
+
 
             return {"success": False, "error": "AI query timeout"}
 
