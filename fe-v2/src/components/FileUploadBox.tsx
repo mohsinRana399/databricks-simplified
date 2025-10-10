@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   Box,
   Card,
@@ -7,7 +7,6 @@ import {
   Button,
   CircularProgress,
 } from "@mui/material";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import HourglassBottomIcon from "@mui/icons-material/HourglassBottom";
 
@@ -28,9 +27,15 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
   handleFileChange,
   processing,
 }) => {
-  const isProcessing = currentFileIndex !== null || processing;
   const isDisabled = loading || !databricksConnected || processing;
 
+  const content = useMemo(() => {
+    if (loading) return "Waiting for connection...";
+    if (!databricksConnected) return "Not Connected";
+    if (processing)
+      return `Processing file ${currentFileIndex! + 1} of ${totalFiles ?? 0}`;
+    return "Ready to Upload";
+  }, [loading, databricksConnected, processing, currentFileIndex, totalFiles]);
   return (
     <Card
       sx={{
@@ -72,21 +77,15 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
             variant="body1"
             sx={{ opacity: 0.85, color: "#e0e0e0", fontWeight: 500 }}
           >
-            {loading
-              ? "Waiting for connection..."
-              : databricksConnected
-              ? "Ready to Upload"
-              : "Not Connected"}
+            {content}
           </Typography>
         </Box>
 
         <Box
           sx={{
             width: "100%",
-            border: "2px dashed rgba(255,255,255,0.2)",
             borderRadius: 3,
-            py: 5,
-            px: 2,
+            px: 1,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -101,13 +100,6 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
             },
           }}
         >
-          <CloudUploadIcon sx={{ fontSize: 48, color: "#90caf9" }} />
-          <Typography variant="body1" sx={{ opacity: 0.9 }}>
-            {isProcessing
-              ? `Processing file ${currentFileIndex! + 1} of ${totalFiles ?? 0}`
-              : "Upload"}
-          </Typography>
-
           <Button
             variant="contained"
             component="label"

@@ -4,18 +4,11 @@ import {
   databricksSetup,
   uploadAndAnalyzePdf,
 } from "./services/databricksService";
-import AnalysisTabs from "./components/AnalysisTabs";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  Typography,
-  Divider,
-  Box,
-} from "@mui/material";
+import { Box } from "@mui/material";
 import Grid from "@mui/material/Grid";
 import ConnectionStatus from "./components/ConnectionStatus";
 import FileUploadBox from "./components/FileUploadBox";
+import FileAnalysisTabs from "./components/FileAnalysisTabs";
 interface UploadedFile {
   lastModified?: number;
   lastModifiedDate?: Date;
@@ -31,10 +24,11 @@ interface AiAnalysisResponse {
     success: boolean;
     error: string | null;
     explanation?: string;
+    title: string;
   }[];
   merged_summary: string;
 }
-interface FileProcessStatus {
+export interface FileProcessStatus {
   file: UploadedFile;
   status: "pending" | "processing" | "done" | "error";
   analysis?: AiAnalysisResponse | null;
@@ -45,8 +39,9 @@ function App() {
   const [databricksConnected, setDatabricksConnected] =
     useState<boolean>(false);
 
-  const [fileQueue, setFileQueue] = useState<FileProcessStatus[]>([]);
+  const [fileQueue, setFileQueue] = useState<FileProcessStatus[] | []>([]);
   const [currentFileIndex, setCurrentFileIndex] = useState<number | null>(null);
+
   useEffect(() => {
     initializeApp();
   }, []);
@@ -154,56 +149,16 @@ function App() {
       />
 
       {/* File Results */}
-      <Grid
-        container
-        spacing={3}
-        justifyContent="center"
-        sx={{ width: "100%", mt: 3 }}
-      >
-        {fileQueue.map(
-          (f, i) =>
-            f.analysis && (
-              // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-              // @ts-expect-error
-              <Grid item xs={12} md={6} key={i}>
-                <Card
-                  sx={{
-                    backgroundColor: "#1f1f1f",
-                    borderRadius: 3,
-                    boxShadow: 4,
-                    height: "100%",
-                  }}
-                >
-                  <CardHeader
-                    title={`Results for ${f.file.name}`}
-                    sx={{
-                      color: "#90caf9",
-                      borderBottom: "1px solid #333",
-                    }}
-                  />
-                  <CardContent>
-                    <AnalysisTabs responses={f.analysis.responses} />
-                    <Divider sx={{ my: 2, borderColor: "#333" }} />
-                    <Typography variant="subtitle1" sx={{ mb: 1 }}>
-                      Merged Summary
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        backgroundColor: "#2a2a2a",
-                        borderRadius: 2,
-                        p: 2,
-                        fontFamily: "monospace",
-                      }}
-                    >
-                      {f.analysis.merged_summary}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-            )
-        )}
-      </Grid>
+      {fileQueue?.length > 0 && (
+        <Grid
+          container
+          spacing={3}
+          justifyContent="center"
+          sx={{ width: "100%", mt: 3 }}
+        >
+          <FileAnalysisTabs files={fileQueue} />
+        </Grid>
+      )}
     </Box>
   );
 }
