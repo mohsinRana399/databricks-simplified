@@ -26,7 +26,7 @@ class DatabricksAI:
                 "format": "SOURCE"
             }
             
-            response = requests.get(url, headers=self.headers, params=data, timeout=30)
+            response = requests.get(url, headers=self.headers, params=data, timeout=3)
             response.raise_for_status()
             
             result = response.json()

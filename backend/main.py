@@ -8,6 +8,8 @@ import logging
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 import uuid
+import time
+import requests
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +24,7 @@ from src.databricks_api import DatabricksAPIIntegration
 from src.pdf_manager import PDFManager
 from src.databricks_ai_engine import DatabricksAIEngine
 from utils.prompt_loader import load_prompts
+from utils.retry_helper import analyze_with_retries
 
 # Load environment variables
 load_dotenv()
@@ -221,27 +224,56 @@ async def upload_and_analyze_pdf(
         ai_client = DatabricksAI(host, token)
 
         responses = []
+        MAX_RETRIES = 2
+        BASE_DELAY = 5
         for prompt in prompts:
-            try:
-                result = ai_client.analyze_pdf(pdf_path,  prompt["prompt"])
-                responses.append({
-                    "prompt": prompt["prompt"],
-                    "title": prompt["title"],
-                    "answer": result.get("answer", ""),
-                    "explanation": result.get("explanation", ""),
-                    "success": result.get("success", False),
-                    "error": result.get("error"),
-                    "timing": result.get("timing", {})
-                })
-            except Exception as e:
-                responses.append({
-                    "prompt": prompt["prompt"],
-                    "title": prompt["title"],
-                    "answer": "",
-                    "success": False,
-                    "error": str(e),
-                    "timing": {}
-                })
+            question_text = prompt.get("prompt", "")
+            title_text = prompt.get("title", "")
+
+            # Call analyze_with_retries which will retry on timeout-like failures
+            result = analyze_with_retries(
+                ai_client=ai_client,
+                workspace_path=pdf_path,
+                question=question_text,
+                max_retries=MAX_RETRIES,
+                base_delay=BASE_DELAY
+            )
+
+            # result should be a dict consistent with your existing expectations
+            # if something unexpected happened above, make a safe fallback
+            if not isinstance(result, dict):
+                result = {"success": False, "error": f"Unexpected non-dict result: {result}", "timing": {}}
+
+            responses.append({
+                "prompt": question_text,
+                "title": title_text,
+                "answer": result.get("answer", ""),
+                "explanation": result.get("explanation", ""),
+                "success": result.get("success", False),
+                "error": result.get("error"),
+                "timing": result.get("timing", {})
+            })
+        # for prompt in prompts:
+        #     try:
+        #         result = ai_client.analyze_pdf(pdf_path,  prompt["prompt"])
+        #         responses.append({
+        #             "prompt": prompt["prompt"],
+        #             "title": prompt["title"],
+        #             "answer": result.get("answer", ""),
+        #             "explanation": result.get("explanation", ""),
+        #             "success": result.get("success", False),
+        #             "error": result.get("error"),
+        #             "timing": result.get("timing", {})
+        #         })
+        #     except Exception as e:
+        #         responses.append({
+        #             "prompt": prompt["prompt"],
+        #             "title": prompt["title"],
+        #             "answer": "",
+        #             "success": False,
+        #             "error": str(e),
+        #             "timing": {}
+        #         })
 
         # Merge results (simple join)
         merged_summary = " ".join([r["answer"] for r in responses if r["success"]])
