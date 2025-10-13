@@ -2,8 +2,11 @@
 import { Outlet } from "react-router-dom";
 import { Box } from "@mui/material";
 import Navbar from "./Navbar";
+import { useAppColors } from "../hooks/useAppColors";
 
 export default function AppLayout() {
+  const { colors } = useAppColors();
+
   return (
     <Box
       sx={{
@@ -11,9 +14,9 @@ export default function AppLayout() {
         display: "flex",
         flex: 1,
         flexDirection: "column",
-        backgroundColor: "#fff",
+        backgroundColor: colors.background,
         height: "100vh",
-        color: "#000",
+        color: colors.text,
       }}
     >
       <Navbar />

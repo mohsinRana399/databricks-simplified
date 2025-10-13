@@ -4,7 +4,7 @@ import { uploadAndAnalyzePdf } from "../services/databricksService";
 import { Box } from "@mui/material";
 import Grid from "@mui/material/Grid";
 import FileUploadBox from "../components/FileUploadBox";
-import FileAnalysisTabs from "../components/FileAnalysisTabs";
+import FileAnalysisTabs from "../components/fileAnalysis/FileAnalysisTabs";
 import { useDispatch, useSelector } from "react-redux";
 import {
   setFileQueue,
@@ -13,6 +13,7 @@ import {
 } from "../redux/slices/fileSlice";
 import type { FileProcessStatus } from "../redux/slices/fileSlice";
 import type { AppDispatch, RootState } from "../redux/store";
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface HomeProps {}
 const Home: React.FC<HomeProps> = () => {
   const [processingFile, setProcessingFile] = useState<boolean>(false);
@@ -89,7 +90,6 @@ const Home: React.FC<HomeProps> = () => {
   return (
     <Box
       sx={{
-        backgroundColor: "#fff",
         color: "#1b1f23",
         display: "flex",
         flexDirection: "column",

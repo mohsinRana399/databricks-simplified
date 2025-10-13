@@ -9,6 +9,7 @@ import {
 } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import HourglassBottomIcon from "@mui/icons-material/HourglassBottom";
+import { useAppColors } from "../hooks/useAppColors";
 
 interface FileUploadBoxProps {
   loading: boolean;
@@ -27,6 +28,8 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
   handleFileChange,
   processing,
 }) => {
+  const { colors } = useAppColors();
+
   const isDisabled = loading || !databricksConnected || processing;
 
   const content = useMemo(() => {
@@ -36,16 +39,18 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
       return `Processing file ${currentFileIndex! + 1} of ${totalFiles ?? 0}`;
     return "Ready to Upload";
   }, [loading, databricksConnected, processing, currentFileIndex, totalFiles]);
+
   return (
     <Card
       sx={{
         width: "100%",
         maxWidth: 300,
-        background: "#161b22",
-        boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
+        background: colors.background,
+        boxShadow: colors.shadow,
         borderRadius: 4,
         backdropFilter: "blur(6px)",
-        border: "1px solid rgba(255,255,255,0.1)",
+        border: `1px solid ${colors.border}`,
+        transition: "background 0.3s ease, box-shadow 0.3s ease",
       }}
     >
       <CardContent
@@ -66,15 +71,15 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
           }}
         >
           {loading ? (
-            <CircularProgress size={22} sx={{ color: "#90caf9" }} />
+            <CircularProgress size={22} sx={{ color: colors.progress }} />
           ) : databricksConnected ? (
-            <CheckCircleIcon sx={{ color: "#4caf50" }} />
+            <CheckCircleIcon sx={{ color: colors.success }} />
           ) : (
-            <HourglassBottomIcon sx={{ color: "#f44336" }} />
+            <HourglassBottomIcon sx={{ color: colors.error }} />
           )}
           <Typography
             variant="body1"
-            sx={{ opacity: 0.85, color: "#e0e0e0", fontWeight: 500 }}
+            sx={{ opacity: 0.9, color: colors.text, fontWeight: 500 }}
           >
             {content}
           </Typography>
@@ -93,8 +98,8 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
             transition: "all 0.3s ease",
             "&:hover": {
               borderColor: databricksConnected
-                ? "rgba(144,202,249,0.6)"
-                : "rgba(255,255,255,0.2)",
+                ? colors.progress
+                : colors.border,
               transform: databricksConnected ? "scale(1.02)" : "none",
             },
           }}
@@ -109,7 +114,7 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
               fontWeight: 600,
               borderRadius: 2,
               "&:hover": {
-                backgroundColor: "#2196f3",
+                backgroundColor: colors.buttonHover,
               },
             }}
           >

@@ -1,5 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import React from "react";
+import { useAppColors } from "../../hooks/useAppColors";
 
 interface TabStatusIndicatorProps {
   total: number;
@@ -8,6 +9,7 @@ interface TabStatusIndicatorProps {
   light: string;
   processingTime: number;
 }
+
 const TabStatusIndicator: React.FC<TabStatusIndicatorProps> = ({
   total,
   success,
@@ -15,6 +17,8 @@ const TabStatusIndicator: React.FC<TabStatusIndicatorProps> = ({
   light,
   processingTime,
 }) => {
+  const { colors } = useAppColors();
+
   return (
     <Box
       sx={{
@@ -23,9 +27,12 @@ const TabStatusIndicator: React.FC<TabStatusIndicatorProps> = ({
         right: 0,
         display: "flex",
         flexDirection: "column",
-        backgroundColor: "#1b1f23",
+        backgroundColor: colors.background,
         p: 2,
         borderRadius: 2,
+        border: `1px solid ${colors.border}`,
+        boxShadow: colors.shadow,
+        transition: "background 0.3s ease, color 0.3s ease",
       }}
     >
       <Box
@@ -33,6 +40,7 @@ const TabStatusIndicator: React.FC<TabStatusIndicatorProps> = ({
           display: "flex",
           alignItems: "center",
           gap: 1,
+          mb: 0.5,
         }}
       >
         <Box
@@ -44,20 +52,34 @@ const TabStatusIndicator: React.FC<TabStatusIndicatorProps> = ({
             boxShadow: `0 0 8px ${light}`,
           }}
         />
-        <Typography variant="body2" sx={{ color: "#e6edf3", fontSize: 13 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: colors.text,
+            fontSize: 13,
+            fontWeight: 500,
+          }}
+        >
           Successful Prompts: {success} / {total} ({rate}%)
         </Typography>
       </Box>
+
       <Box
         sx={{
           display: "flex",
           alignItems: "flex-end",
           justifyContent: "flex-end",
-          width: "100&",
         }}
       >
-        <Typography variant="body2" sx={{ color: "#e6edf3", fontSize: 13 }}>
-          Total Query Time: <strong>{processingTime}s</strong>
+        <Typography
+          variant="body2"
+          sx={{
+            color: colors.text,
+            fontSize: 13,
+          }}
+        >
+          Total Query Time:{" "}
+          <strong style={{ color: light }}>{processingTime}s</strong>
         </Typography>
       </Box>
     </Box>

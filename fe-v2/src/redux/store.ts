@@ -2,15 +2,17 @@ import { configureStore, combineReducers } from "@reduxjs/toolkit";
 import { persistStore, persistReducer } from "redux-persist";
 import storage from "redux-persist/lib/storage";
 import fileReducer from "./slices/fileSlice";
+import globalReducer from "./slices/globalSlice";
 
 const persistConfig = {
   key: "root",
   storage,
-  whitelist: ["file"],
+  whitelist: ["file", "global"],
 };
 
 const rootReducer = combineReducers({
   file: fileReducer,
+  global: globalReducer,
 });
 
 const persistedReducer = persistReducer(
