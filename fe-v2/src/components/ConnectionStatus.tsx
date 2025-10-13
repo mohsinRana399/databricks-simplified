@@ -27,14 +27,12 @@ const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
           display: "flex",
           alignItems: "center",
           gap: 2,
-          mb: 2,
           p: 1.5,
           borderRadius: 2,
-          backgroundColor: theme.palette.primary.dark,
         }}
       >
         <CircularProgress size={20} color="primary" />
-        <Typography variant="body1" color={theme.palette.primary.contrastText}>
+        <Typography variant="body1" color={"#fff"}>
           Connecting to Databricks...
         </Typography>
       </Box>
@@ -50,19 +48,11 @@ const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
         display: "flex",
         alignItems: "center",
         gap: 2,
-        mb: 2,
         p: 1.5,
         borderRadius: 2,
-        bgcolor: databricksConnected
-          ? theme.palette.success.main + "33" // faint green tint
-          : theme.palette.error.light + "22", // faint red tint
-        border: `1px solid ${
-          databricksConnected ? connectedColor : theme.palette.error.light
-        }`,
         transition: "all 0.3s ease",
       }}
     >
-      {/* Status dot */}
       <Box
         sx={{
           width: 12,

@@ -13,7 +13,10 @@ const rootReducer = combineReducers({
   file: fileReducer,
 });
 
-const persistedReducer = persistReducer(persistConfig, rootReducer);
+const persistedReducer = persistReducer(
+  persistConfig,
+  rootReducer
+) as unknown as typeof rootReducer;
 
 export const store = configureStore({
   reducer: persistedReducer,

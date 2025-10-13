@@ -4,6 +4,7 @@ Databricks AI integration for PDF analysis
 import requests
 import base64
 import logging
+import time
 from typing import Dict, Any, Optional
 from io import BytesIO
 import PyPDF2
@@ -299,36 +300,50 @@ If the answer cannot be found, return:
         
     def analyze_pdf(self, workspace_path: str, question: str) -> Dict[str, Any]:
         """Complete PDF analysis workflow"""
+        start_time = time.time()
+        timing_info = {}
+
         try:
             # Step 1: Download PDF
+            download_start = time.time()
             pdf_content = self.download_pdf_from_workspace(workspace_path)
+            timing_info['download_time'] = round(time.time() - download_start, 2)
             if not pdf_content:
                 return {
                     'success': False,
-                    'error': 'Failed to download PDF from workspace'
+                    'error': 'Failed to download PDF from workspace',
+                    'timing': timing_info
                 }
-            
             # Step 2: Extract text
+            extraction_start = time.time()
             extraction_result = self.extract_text_from_pdf(pdf_content)
+            timing_info['extraction_time'] = round(time.time() - extraction_start, 2)
             if not extraction_result['success']:
                 return {
                     'success': False,
-                    'error': f"Text extraction failed: {extraction_result.get('error', 'Unknown error')}"
+                    'error': f"Text extraction failed: {extraction_result.get('error', 'Unknown error')}",
+                    'timing': timing_info
                 }
-            
+
             # Step 3: Query with AI
+            ai_start = time.time()
             ai_result = self.query_with_databricks_ai(extraction_result['text'], question)
-            
+            timing_info['ai_query_time'] = round(time.time() - ai_start, 2)
+            # Calculate total time
+            timing_info['total_time'] = round(time.time() - start_time, 2)
+
             # Add metadata
             ai_result['pdf_path'] = workspace_path
             ai_result['pages_analyzed'] = extraction_result['pages']
             ai_result['text_length'] = len(extraction_result['text'])
-            
+            ai_result['timing'] = timing_info
             return ai_result
-            
+
         except Exception as e:
+            timing_info['total_time'] = round(time.time() - start_time, 2)
             logger.error(f"PDF analysis failed: {str(e)}")
             return {
                 'success': False,
-                'error': str(e)
+                'error': str(e),
+                'timing': timing_info
             }

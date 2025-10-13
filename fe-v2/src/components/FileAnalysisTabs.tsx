@@ -9,6 +9,8 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import CircularProgress from "@mui/material/CircularProgress";
 import type { FileProcessStatus } from "../redux/slices/fileSlice";
+import TabStatusIndicator from "./TabStatusIndicator";
+import moment from "moment";
 interface AiResponse {
   prompt: string;
   answer: string;
@@ -20,9 +22,13 @@ interface AiResponse {
 
 interface FileAnalysisTabsProps {
   files: FileProcessStatus[];
+  processed?: boolean;
 }
 
-export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
+export default function FileAnalysisTabs({
+  files,
+  processed,
+}: FileAnalysisTabsProps) {
   const [value, setValue] = React.useState(0);
   const [open, setOpen] = React.useState(false);
   const [selectedExplanation, setSelectedExplanation] = React.useState<
@@ -62,13 +68,12 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
           flexGrow: 1,
           bgcolor: "#1b1f23",
           display: "flex",
-          height: 500,
           color: "#e6edf3",
           position: "relative",
           borderRadius: 2,
+          p: 1,
         }}
       >
-        {/* File Tabs */}
         <Tabs
           orientation="vertical"
           variant="scrollable"
@@ -191,64 +196,20 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
                 <Box sx={{ p: 0 }}>
                   {/* Success Indicator */}
                   {f?.status !== "pending" && f?.status !== "processing" && (
-                    <Box
-                      sx={{
-                        position: "absolute",
-                        top: -80,
-                        right: 0,
-                        display: "flex",
-                        flexDirection: "column",
-                        backgroundColor: "#1b1f23",
-                        p: 2,
-                        borderRadius: 2,
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 1,
-                        }}
-                      >
-                        <Box
-                          sx={{
-                            width: 12,
-                            height: 12,
-                            borderRadius: "50%",
-                            backgroundColor: light,
-                            boxShadow: `0 0 8px ${light}`,
-                          }}
-                        />
-                        <Typography
-                          variant="body2"
-                          sx={{ color: "#e6edf3", fontSize: 13 }}
-                        >
-                          Successful Prompts: {success} / {total} ({rate}%)
-                        </Typography>
-                      </Box>
-                      <Box
-                        sx={{
-                          display: "flex",
-                          alignItems: "flex-end",
-                          justifyContent: "flex-end",
-                          width: "100&",
-                        }}
-                      >
-                        <Typography
-                          variant="body2"
-                          sx={{ color: "#e6edf3", fontSize: 13 }}
-                        >
-                          Total Query Time: <strong>10s</strong>
-                        </Typography>
-                      </Box>
-                    </Box>
+                    <TabStatusIndicator
+                      total={total}
+                      success={success}
+                      rate={rate}
+                      light={light}
+                      processingTime={f?.analysis?.total_processing_time || 0}
+                    />
                   )}
 
                   {/* Prompts Table */}
                   <Box
                     sx={{
                       display: "grid",
-                      gridTemplateColumns: "1fr 3fr 1fr",
+                      gridTemplateColumns: "1fr 3fr 1fr 1fr",
                       gap: 2,
                       backgroundColor: "#0d1117",
                       borderRadius: 2,
@@ -270,6 +231,7 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
                       <Typography>Title</Typography>
                       <Typography>Answer</Typography>
                       <Typography>Explanation</Typography>
+                      <Typography>Time</Typography>
                     </Box>
 
                     {/* Data Rows */}
@@ -324,6 +286,18 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
                             Show
                           </Button>
                         </Box>
+                        <Typography
+                          sx={{
+                            whiteSpace: "pre-wrap",
+                            background: "#161b22",
+                            borderRadius: 1,
+                            p: 1,
+                            border: "1px solid #30363d",
+                            color: "#c9d1d9",
+                          }}
+                        >
+                          {r?.timing?.total_time}s
+                        </Typography>
                       </Box>
                     ))}
                   </Box>
@@ -347,6 +321,27 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
                       {f.analysis?.merged_summary || "—"}
                     </Typography>
                   </Box>
+                  {processed && (
+                    <Box sx={{ mt: 3 }}>
+                      <Typography variant="subtitle1" sx={{ mb: 1 }}>
+                        <strong>Processed on</strong>
+                      </Typography>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          backgroundColor: "#161b22",
+                          borderRadius: 2,
+                          p: 2,
+                          fontFamily: "monospace",
+                          border: "1px solid #30363d",
+                          color: "#c9d1d9",
+                        }}
+                      >
+                        {moment(f.timestamp).format("MMMM Do YYYY, h:mm a") ||
+                          "—"}
+                      </Typography>
+                    </Box>
+                  )}
                 </Box>
               )}
             </div>

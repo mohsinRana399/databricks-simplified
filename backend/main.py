@@ -230,32 +230,37 @@ async def upload_and_analyze_pdf(
                     "answer": result.get("answer", ""),
                     "explanation": result.get("explanation", ""),
                     "success": result.get("success", False),
-                    "error": result.get("error")
+                    "error": result.get("error"),
+                    "timing": result.get("timing", {})
                 })
             except Exception as e:
                 responses.append({
                     "prompt": prompt["prompt"],
+                    "title": prompt["title"],
                     "answer": "",
                     "success": False,
-                    "error": str(e)
+                    "error": str(e),
+                    "timing": {}
                 })
 
         # Merge results (simple join)
         merged_summary = " ".join([r["answer"] for r in responses if r["success"]])
 
+        # Calculate total processing time across all prompts
+        total_processing_time = sum([
+            r.get("timing", {}).get("total_time", 0) for r in responses
+        ])
+        total_processing_time = round(total_processing_time, 2)
+
         return {
             "success": True,
-            "upload": {
-                "pdf_path": pdf_path,
-                "filename": file.filename,
-                "size": len(file_content),
-                "upload_method": "direct_workspace_api",
-                "message": f"PDF uploaded successfully to {pdf_path}"
-            },
             "analysis": {
                 "responses": responses,
-                "merged_summary": merged_summary
-            }
+                "merged_summary": merged_summary,
+                "total_processing_time": total_processing_time,
+            },
+            "name": file.filename,
+            "timestamp": datetime.now().isoformat()
         }
 
     except Exception as e:

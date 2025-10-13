@@ -1,5 +1,12 @@
 import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
+
+export interface iPromptResponseTiming {
+  ai_query_time?: number;
+  download_time?: number;
+  extraction_time?: number;
+  total_time?: number;
+}
 export interface AiAnalysisResponse {
   responses: {
     prompt: string;
@@ -8,15 +15,17 @@ export interface AiAnalysisResponse {
     error: string | null;
     explanation?: string;
     title: string;
+    timing?: iPromptResponseTiming;
   }[];
   merged_summary: string;
+  total_processing_time: number;
 }
 
 export interface UploadedFile {
-  name: string;
-  size: number;
-  type: string;
-  lastModified: number;
+  name?: string;
+  size?: number;
+  type?: string;
+  lastModified?: number;
 }
 
 export interface FileProcessStatus {
@@ -30,11 +39,15 @@ export interface FileProcessStatus {
 interface FileState {
   processedFiles: FileProcessStatus[];
   fileQueue: FileProcessStatus[];
+  loading: boolean;
+  databricksConnected: boolean;
 }
 
 const initialState: FileState = {
   processedFiles: [],
   fileQueue: [],
+  loading: false,
+  databricksConnected: false,
 };
 
 const fileSlice = createSlice({
@@ -43,6 +56,12 @@ const fileSlice = createSlice({
   reducers: {
     setProcessedFiles: (state, action: PayloadAction<FileProcessStatus[]>) => {
       state.processedFiles = action.payload;
+    },
+    setLoading: (state, action: PayloadAction<boolean>) => {
+      state.loading = action.payload;
+    },
+    setDatabricksConnected: (state, action: PayloadAction<boolean>) => {
+      state.databricksConnected = action.payload;
     },
     setFileQueue: (state, action: PayloadAction<FileProcessStatus[]>) => {
       state.fileQueue = action.payload;
@@ -53,12 +72,16 @@ const fileSlice = createSlice({
         index: number;
         status: FileProcessStatus["status"];
         analysis?: AiAnalysisResponse | null;
+        name?: string;
+        timestamp?: string;
       }>
     ) => {
-      const { index, status, analysis } = action.payload;
+      const { index, status, analysis, name, timestamp } = action.payload;
       if (state.fileQueue[index]) {
         state.fileQueue[index].status = status;
         if (analysis) state.fileQueue[index].analysis = analysis;
+        if (name) state.fileQueue[index].name = name;
+        if (timestamp) state.fileQueue[index].timestamp = timestamp;
       }
     },
     clearFiles: (state) => {
@@ -67,6 +90,12 @@ const fileSlice = createSlice({
   },
 });
 
-export const { setProcessedFiles, setFileQueue, updateFileStatus, clearFiles } =
-  fileSlice.actions;
+export const {
+  setProcessedFiles,
+  setFileQueue,
+  updateFileStatus,
+  clearFiles,
+  setLoading,
+  setDatabricksConnected,
+} = fileSlice.actions;
 export default fileSlice.reducer;

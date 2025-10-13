@@ -108,7 +108,6 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
               textTransform: "none",
               fontWeight: 600,
               borderRadius: 2,
-              backgroundColor: "#1976d2",
               "&:hover": {
                 backgroundColor: "#2196f3",
               },

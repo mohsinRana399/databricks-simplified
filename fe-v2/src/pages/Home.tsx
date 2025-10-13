@@ -1,55 +1,28 @@
-import { useEffect, useState } from "react";
-import "./App.css";
-import {
-  databricksSetup,
-  uploadAndAnalyzePdf,
-} from "./services/databricksService";
+import { useState } from "react";
+import "../App.css";
+import { uploadAndAnalyzePdf } from "../services/databricksService";
 import { Box } from "@mui/material";
 import Grid from "@mui/material/Grid";
-import ConnectionStatus from "./components/ConnectionStatus";
-import FileUploadBox from "./components/FileUploadBox";
-import FileAnalysisTabs from "./components/FileAnalysisTabs";
+import FileUploadBox from "../components/FileUploadBox";
+import FileAnalysisTabs from "../components/FileAnalysisTabs";
 import { useDispatch, useSelector } from "react-redux";
-import { setFileQueue, updateFileStatus } from "./redux/slices/fileSlice";
-import type { FileProcessStatus } from "./redux/slices/fileSlice";
-import type { AppDispatch, RootState } from "./redux/store";
-
-function App() {
-  const [loading, setLoading] = useState<boolean>(true);
+import {
+  setFileQueue,
+  setProcessedFiles,
+  updateFileStatus,
+} from "../redux/slices/fileSlice";
+import type { FileProcessStatus } from "../redux/slices/fileSlice";
+import type { AppDispatch, RootState } from "../redux/store";
+interface HomeProps {}
+const Home: React.FC<HomeProps> = () => {
   const [processingFile, setProcessingFile] = useState<boolean>(false);
-  const [databricksConnected, setDatabricksConnected] =
-    useState<boolean>(false);
 
   const [currentFileIndex, setCurrentFileIndex] = useState<number | null>(null);
 
   const dispatch = useDispatch<AppDispatch>();
-  const { fileQueue } = useSelector((state: RootState) => state.file);
-  console.log({ fileQueue });
-
-  useEffect(() => {
-    initializeApp();
-  }, []);
-
-  const initializeApp = async () => {
-    try {
-      setLoading(true);
-
-      console.log("Attempting auto-connection to Databricks...");
-      const connectResult = await databricksSetup();
-      console.log({ connectResult });
-
-      if (connectResult?.success) {
-        console.log("Auto-connection successful");
-        setDatabricksConnected(true);
-      }
-
-      setLoading(false);
-    } catch (error) {
-      console.error("Failed to initialize app:", error);
-      setDatabricksConnected(false);
-      setLoading(false);
-    }
-  };
+  const { fileQueue, processedFiles, loading, databricksConnected } =
+    useSelector((state: RootState) => state.file);
+  console.log({ processedFiles });
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -83,7 +56,21 @@ function App() {
               index: i,
               status: "done",
               analysis: result.analysis,
+              name: result?.name,
+              timestamp: result?.timestamp,
             })
+          );
+          dispatch(
+            setProcessedFiles([
+              ...processedFiles,
+              {
+                status: "done",
+                analysis: result.analysis,
+                name: result?.name,
+                timestamp: result?.timestamp,
+                file: {},
+              },
+            ])
           );
         } else {
           dispatch(updateFileStatus({ index: i, status: "error" }));
@@ -103,9 +90,7 @@ function App() {
     <Box
       sx={{
         backgroundColor: "#fff",
-        minHeight: "100vh",
         color: "#1b1f23",
-        p: 4,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -113,13 +98,6 @@ function App() {
         flex: 1,
       }}
     >
-      {/* Connection Status */}
-      <ConnectionStatus
-        loading={loading}
-        databricksConnected={databricksConnected}
-        initializeApp={initializeApp}
-      />
-
       {/* Upload Box */}
       <FileUploadBox
         loading={loading}
@@ -143,6 +121,6 @@ function App() {
       )}
     </Box>
   );
-}
+};
 
-export default App;
+export default Home;
