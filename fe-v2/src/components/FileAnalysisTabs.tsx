@@ -3,12 +3,12 @@ import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import type { FileProcessStatus } from "../App";
 import { Button } from "@mui/material";
 import ExplanationModal from "./ExplanationModal";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import CircularProgress from "@mui/material/CircularProgress";
+import type { FileProcessStatus } from "../redux/slices/fileSlice";
 interface AiResponse {
   prompt: string;
   answer: string;
@@ -149,7 +149,7 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
                         textAlign: "left",
                       }}
                     >
-                      {f.file.name}
+                      {f.file.name || f?.name}
                     </Typography>
                     {icon}
                   </Box>
@@ -194,28 +194,53 @@ export default function FileAnalysisTabs({ files }: FileAnalysisTabsProps) {
                     <Box
                       sx={{
                         position: "absolute",
-                        top: -25,
-                        right: 20,
+                        top: -80,
+                        right: 0,
                         display: "flex",
-                        alignItems: "center",
-                        gap: 1,
+                        flexDirection: "column",
+                        backgroundColor: "#1b1f23",
+                        p: 2,
+                        borderRadius: 2,
                       }}
                     >
                       <Box
                         sx={{
-                          width: 12,
-                          height: 12,
-                          borderRadius: "50%",
-                          backgroundColor: light,
-                          boxShadow: `0 0 8px ${light}`,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 1,
                         }}
-                      />
-                      <Typography
-                        variant="body2"
-                        sx={{ color: "#e6edf3", fontSize: 13 }}
                       >
-                        Successful Prompts: {success} / {total} ({rate}%)
-                      </Typography>
+                        <Box
+                          sx={{
+                            width: 12,
+                            height: 12,
+                            borderRadius: "50%",
+                            backgroundColor: light,
+                            boxShadow: `0 0 8px ${light}`,
+                          }}
+                        />
+                        <Typography
+                          variant="body2"
+                          sx={{ color: "#e6edf3", fontSize: 13 }}
+                        >
+                          Successful Prompts: {success} / {total} ({rate}%)
+                        </Typography>
+                      </Box>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "flex-end",
+                          justifyContent: "flex-end",
+                          width: "100&",
+                        }}
+                      >
+                        <Typography
+                          variant="body2"
+                          sx={{ color: "#e6edf3", fontSize: 13 }}
+                        >
+                          Total Query Time: <strong>10s</strong>
+                        </Typography>
+                      </Box>
                     </Box>
                   )}
 

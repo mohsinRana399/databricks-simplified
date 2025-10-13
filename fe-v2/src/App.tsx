@@ -9,38 +9,22 @@ import Grid from "@mui/material/Grid";
 import ConnectionStatus from "./components/ConnectionStatus";
 import FileUploadBox from "./components/FileUploadBox";
 import FileAnalysisTabs from "./components/FileAnalysisTabs";
-interface UploadedFile {
-  lastModified?: number;
-  lastModifiedDate?: Date;
-  name?: string;
-  size?: number;
-  type?: string;
-  webkitRelativePath?: string;
-}
-interface AiAnalysisResponse {
-  responses: {
-    prompt: string;
-    answer: string;
-    success: boolean;
-    error: string | null;
-    explanation?: string;
-    title: string;
-  }[];
-  merged_summary: string;
-}
-export interface FileProcessStatus {
-  file: UploadedFile;
-  status: "pending" | "processing" | "done" | "error";
-  analysis?: AiAnalysisResponse | null;
-}
+import { useDispatch, useSelector } from "react-redux";
+import { setFileQueue, updateFileStatus } from "./redux/slices/fileSlice";
+import type { FileProcessStatus } from "./redux/slices/fileSlice";
+import type { AppDispatch, RootState } from "./redux/store";
+
 function App() {
   const [loading, setLoading] = useState<boolean>(true);
   const [processingFile, setProcessingFile] = useState<boolean>(false);
   const [databricksConnected, setDatabricksConnected] =
     useState<boolean>(false);
 
-  const [fileQueue, setFileQueue] = useState<FileProcessStatus[] | []>([]);
   const [currentFileIndex, setCurrentFileIndex] = useState<number | null>(null);
+
+  const dispatch = useDispatch<AppDispatch>();
+  const { fileQueue } = useSelector((state: RootState) => state.file);
+  console.log({ fileQueue });
 
   useEffect(() => {
     initializeApp();
@@ -80,25 +64,33 @@ function App() {
       status: "pending" as const,
     }));
 
-    setFileQueue(queue);
+    dispatch(setFileQueue(queue));
     processFilesSequentially(queue);
   };
   const processFilesSequentially = async (queue: FileProcessStatus[]) => {
     setProcessingFile(true);
     for (let i = 0; i < queue.length; i++) {
       setCurrentFileIndex(i);
-      updateFileStatus(i, "processing");
-
+      // updateFileStatus(i, "processing");
+      dispatch(updateFileStatus({ index: i, status: "processing" }));
       try {
         const result = await uploadAndAnalyzePdf(queue[i].file, true);
+        console.log({ result });
+
         if (result?.success) {
-          updateFileStatus(i, "done", result.analysis);
+          dispatch(
+            updateFileStatus({
+              index: i,
+              status: "done",
+              analysis: result.analysis,
+            })
+          );
         } else {
-          updateFileStatus(i, "error");
+          dispatch(updateFileStatus({ index: i, status: "error" }));
         }
       } catch (err) {
         console.log({ err });
-        updateFileStatus(i, "error");
+        dispatch(updateFileStatus({ index: i, status: "error" }));
         setProcessingFile(false);
       }
     }
@@ -106,23 +98,13 @@ function App() {
 
     setCurrentFileIndex(null);
   };
-  const updateFileStatus = (
-    index: number,
-    status: FileProcessStatus["status"],
-    analysis?: AiAnalysisResponse | null
-  ) => {
-    setFileQueue((prev) =>
-      prev.map((item, idx) =>
-        idx === index ? { ...item, status, analysis } : item
-      )
-    );
-  };
+
   return (
     <Box
       sx={{
-        backgroundColor: "#1b1f23",
+        backgroundColor: "#fff",
         minHeight: "100vh",
-        color: "white",
+        color: "#1b1f23",
         p: 4,
         display: "flex",
         flexDirection: "column",
@@ -144,7 +126,7 @@ function App() {
         processing={processingFile}
         databricksConnected={databricksConnected}
         handleFileChange={handleFileChange}
-        totalFiles={fileQueue.length}
+        totalFiles={fileQueue?.length}
         currentFileIndex={currentFileIndex}
       />
 
