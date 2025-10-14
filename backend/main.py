@@ -276,8 +276,20 @@ async def upload_and_analyze_pdf(
         #         })
 
         # Merge results (simple join)
-        merged_summary = " ".join([r["answer"] for r in responses if r["success"]])
+        # merged_summary = " ".join([r["answer"] for r in responses if r["success"]])
+        # Merge results safely (handles both list or string answers)
+        for r in responses:
+            if isinstance(r.get("answer"), list):
+                logger.warning(f"Answer for '{r.get('title', 'unknown')}' returned a list: {r['answer']}")
 
+        merged_summary = " ".join(
+            [
+                " ".join(ans) if isinstance(ans := r.get("answer"), list) else str(ans)
+                for r in responses
+                if r.get("success")
+            ]
+        )
+        
         # Calculate total processing time across all prompts
         total_processing_time = sum([
             r.get("timing", {}).get("total_time", 0) for r in responses
