@@ -8,6 +8,7 @@ import FileTabs from "./FileTabs";
 import { useAppColors } from "../../hooks/useAppColors";
 import TableHelper from "./TableHelper";
 import PromptsTable from "./PromptsTable";
+import { Button, Stack } from "@mui/material";
 interface AiResponse {
   prompt: string;
   answer: string;
@@ -55,7 +56,38 @@ export default function FileAnalysisTabs({
     if (rate >= 70) return "#f1e05a"; // yellow
     return "#da3633"; // red
   };
+  const exportToCSV = (file: FileProcessStatus) => {
+    if (!file?.analysis?.responses?.length) return;
 
+    const processedOn = file.timestamp
+      ? moment(file.timestamp).format("YYYY-MM-DD HH:mm:ss")
+      : "—";
+    const rows = file.analysis.responses.map((r) => ({
+      "Document Name": file.name || "Unknown",
+      Title: r.title || "",
+      Answer: r.answer || "",
+      Explanation: r.explanation || "",
+      "Query Time (s)": r.timing?.total_time?.toFixed(2) ?? "",
+      "Processed On": processedOn,
+    }));
+
+    const headers = Object.keys(rows[0]).join(",");
+    const csvRows = rows.map((row) =>
+      Object.values(row)
+        .map((val) => `"${String(val).replace(/"/g, '""')}"`)
+        .join(",")
+    );
+
+    const csvContent = [headers, ...csvRows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${file.name?.replace(".pdf", "") || "analysis"}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   return (
     <>
       <Box
@@ -104,7 +136,21 @@ export default function FileAnalysisTabs({
                       processingTime={f?.analysis?.total_processing_time || 0}
                     />
                   )}
-
+                  {f?.status === "done" && (
+                    <Stack
+                      direction="row"
+                      justifyContent="flex-end"
+                      sx={{ mb: 2 }}
+                    >
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        onClick={() => exportToCSV(f)}
+                      >
+                        Export CSV
+                      </Button>
+                    </Stack>
+                  )}
                   <PromptsTable responses={responses} handleOpen={handleOpen} />
 
                   <TableHelper

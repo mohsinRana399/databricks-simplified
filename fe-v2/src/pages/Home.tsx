@@ -7,8 +7,8 @@ import FileUploadBox from "../components/FileUploadBox";
 import FileAnalysisTabs from "../components/fileAnalysis/FileAnalysisTabs";
 import { useDispatch, useSelector } from "react-redux";
 import {
+  addProcessedFile,
   setFileQueue,
-  setProcessedFiles,
   updateFileStatus,
 } from "../redux/slices/fileSlice";
 import type { FileProcessStatus } from "../redux/slices/fileSlice";
@@ -21,9 +21,9 @@ const Home: React.FC<HomeProps> = () => {
   const [currentFileIndex, setCurrentFileIndex] = useState<number | null>(null);
 
   const dispatch = useDispatch<AppDispatch>();
-  const { fileQueue, processedFiles, loading, databricksConnected } =
-    useSelector((state: RootState) => state.file);
-  console.log({ processedFiles });
+  const { fileQueue, loading, databricksConnected } = useSelector(
+    (state: RootState) => state.file
+  );
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -62,16 +62,13 @@ const Home: React.FC<HomeProps> = () => {
             })
           );
           dispatch(
-            setProcessedFiles([
-              ...processedFiles,
-              {
-                status: "done",
-                analysis: result.analysis,
-                name: result?.name,
-                timestamp: result?.timestamp,
-                file: {},
-              },
-            ])
+            addProcessedFile({
+              status: "done",
+              analysis: result.analysis,
+              name: result?.name,
+              timestamp: result?.timestamp,
+              file: {},
+            })
           );
         } else {
           dispatch(updateFileStatus({ index: i, status: "error" }));

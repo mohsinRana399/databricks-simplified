@@ -57,6 +57,9 @@ const fileSlice = createSlice({
     setProcessedFiles: (state, action: PayloadAction<FileProcessStatus[]>) => {
       state.processedFiles = action.payload;
     },
+    addProcessedFile: (state, action: PayloadAction<FileProcessStatus>) => {
+      state.processedFiles.push(action.payload);
+    },
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.loading = action.payload;
     },
@@ -97,5 +100,6 @@ export const {
   clearFiles,
   setLoading,
   setDatabricksConnected,
+  addProcessedFile,
 } = fileSlice.actions;
 export default fileSlice.reducer;
