@@ -27,6 +27,7 @@ export default function Routing() {
 
   useEffect(() => {
     initializeApp();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const initializeApp = async () => {
@@ -35,7 +36,6 @@ export default function Routing() {
 
       console.log("Attempting auto-connection to Databricks...");
       const connectResult = await databricksSetup();
-      console.log({ connectResult });
 
       if (connectResult?.success) {
         console.log("Auto-connection successful");

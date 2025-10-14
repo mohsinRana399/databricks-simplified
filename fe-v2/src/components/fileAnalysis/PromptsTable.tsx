@@ -21,6 +21,24 @@ const PromptsTable: React.FC<PromptsTableProps> = ({
 }) => {
   const { colors } = useAppColors();
 
+  const formatAnswer = (answer: unknown): string => {
+    if (typeof answer === "string") return answer;
+    if (Array.isArray(answer)) {
+      return answer.map((item) => formatAnswer(item)).join(", ");
+    }
+    if (typeof answer === "object" && answer !== null) {
+      return Object.entries(answer)
+        .map(([key, value], idx, arr) => {
+          const formatted = `${key}: ${formatAnswer(value)}`;
+          if (arr.length > 1 && idx === arr.length - 1) {
+            return `and ${formatted}`;
+          }
+          return formatted;
+        })
+        .join(", ");
+    }
+    return JSON.stringify(answer);
+  };
   return (
     <Box
       sx={{
@@ -75,7 +93,7 @@ const PromptsTable: React.FC<PromptsTableProps> = ({
               color: colors.textSecondary,
             }}
           >
-            {r.answer}
+            {formatAnswer(r.answer)}
           </Typography>
 
           <Box
